@@ -1,5 +1,11 @@
 # Versions used for the corrected benchmark run.
 numpy==2.5.4
+scipy==1.18.1
+pandas==3.1.0
+matplotlib==3.11.2
+seaborn==0.13.2
+scikit-learn==1.9.1
 faiss-cpu==1.15.1
+hnswlib==0.8.0
 h5py==3.16.0
 pytest==9.2.0

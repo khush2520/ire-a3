@@ -1,103 +1,50 @@
-"""Part 1: exact baseline, recall verification, single vs batch timing."""
-
-import argparse, os, sys, time
-import csv
+"""Exact references: one timing protocol and one baseline per full dataset."""
+import argparse,os,sys,time,csv
 import numpy as np
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src import data, indexes, recall
-
-DATA = os.path.join(os.path.dirname(__file__), "..", "..", "data")
-RESULTS = os.path.join(os.path.dirname(__file__), "..", "..", "results")
-os.makedirs(RESULTS, exist_ok=True)
-CSV = os.path.join(RESULTS, "results.csv")
-CSV = os.environ.get("ANN_RESULTS_CSV", CSV)
-FIELDNAMES = [
-    "experiment", "dataset", "index", "build_params", "search_params",
-    "recall", "qps", "build_time_s", "index_size_bytes", "bytes_per_vector", "tune_recall", "tune_qps",
-]
+sys.path.insert(0,os.path.join(os.path.dirname(__file__),'..'))
+from src import data,indexes,recall,benchmark as bench
 
 
-def append_result(row):
-    exists = os.path.exists(CSV)
-    with open(CSV, "a", newline="") as output:
-        writer = csv.DictWriter(output, fieldnames=FIELDNAMES)
-        if not exists:
-            writer.writeheader()
-        writer.writerow(row)
+def run(name,filename,normalize=False,quick=False,resume=False):
+    if resume and bench.csv_path(quick).exists():
+        with bench.csv_path(quick).open(newline="") as f: existing=list(csv.DictReader(f))
+        modes={r["search_params"].split(",")[0] for r in existing if r["experiment"]=="part1" and r["dataset"]==name}
+        if modes=={"timing=single","timing=batch"}:
+            print("Reusing completed Part 1 baseline:",name,flush=True)
+            return
+        if modes:
+            with bench.csv_path(quick).open("w",newline="") as f:
+                writer=csv.DictWriter(f,fieldnames=bench.FIELDNAMES);writer.writeheader()
+                writer.writerows(r for r in existing if not (r["experiment"]=="part1" and r["dataset"]==name))
+    xb,queries,truth,dist=data.load_hdf5(bench.ROOT/'data'/filename)
+    if normalize: xb=data.normalize(xb);queries=data.normalize(queries)
+    xb=np.ascontiguousarray(xb,dtype=np.float32)
+    if quick: xb=xb[:100_000]
+    count=128 if quick else 5000
+    q_tune=np.ascontiguousarray(queries[:count],dtype=np.float32)
+    q_test=np.ascontiguousarray(queries[5000:5000+count],dtype=np.float32)
+    exact,cost,size=bench.build(lambda:indexes.build_exact_faiss(xb,bench.BUILD_THREADS),f'{name} exact')
+    tune_ids,tune_dist,_=indexes.search_exact(exact,q_tune,k=100 if quick else 10)
+    test_ids,test_dist,_=indexes.search_exact(exact,q_test,k=100 if quick else 10)
+    tune_truth=(tune_ids,tune_dist) if quick else (truth[:count],dist[:count])
+    test_truth=(test_ids,test_dist) if quick else (truth[5000:5000+count],dist[5000:5000+count])
+    tr=recall.batch_recall(tune_ids,tune_truth[0],truth_dist=tune_truth[1])
+    r=recall.batch_recall(test_ids,test_truth[0],truth_dist=test_truth[1])
+    if tr!=1.0 or r!=1.0: raise AssertionError(f'{name}: exact truth mismatch {tr}, {r}')
+    search=lambda q:indexes.search_exact(exact,q,k=10,threads=1)
+    qps=bench.timed(search,q_test)
+    build=f'N={len(xb)}' if quick else '-'
+    # Exact has one fixed setting: no tuning speed is needed or used for selection.
+    bench.append(bench.row('part1',name,'exact',build,f'timing=single,queries={count},threads=1',
+                          r,qps,cost,size,len(xb),tr,None,count,0),quick)
+    search(q_test) # full batch warm-up
+    times=[search(q_test)[2] for _ in range(3)]
+    batch_qps=count/float(np.median(times))
+    bench.append(bench.row('part1',name,'exact',build,f'timing=batch,queries={count},threads=1',
+                          r,batch_qps,cost,size,len(xb),timing_queries=count,tune_timing_queries=0),quick)
+    print(f'{name}: single={qps:.1f} QPS; batch={batch_qps:.1f} QPS; recall={r:.4f}',flush=True)
 
-def run(dataset_name, fname, normalize=False, quick=False):
-    print("===", dataset_name)
-    train, test, neighbors, distances = data.load_hdf5(os.path.join(DATA, fname))
-    if normalize:
-        train = data.normalize(train); test = data.normalize(test)
-    train = np.ascontiguousarray(train, dtype=np.float32)
-    test = np.ascontiguousarray(test, dtype=np.float32)
-    if quick:
-        train = train[:100_000]
-        q_test = test[5000:5128]
-        nn_test = d_test = None
-    else:
-        q_tune, q_test, _, nn_test, _, d_test = data.split_queries(
-            test, neighbors, distances, 5000
-        )
-
-    import faiss
-    faiss.omp_set_num_threads(1)
-    default_threads = 1
-    t0 = time.perf_counter()
-    index = indexes.build_exact_faiss(train)
-    build_time = time.perf_counter() - t0
-    if quick:
-        nn_test, d_test, _ = indexes.search_exact(index, q_test, k=100)
-
-    sample_count = min(200, len(q_test))
-    I, _, _ = indexes.search_exact(index, q_test[:sample_count], k=10)
-    r = recall.batch_recall(
-        I, nn_test[:sample_count], k=10, truth_dist=d_test[:sample_count]
-    )
-    print("exact recall (200q):", r)
-    verify_count = min(500, len(q_test))
-    I, _, _ = indexes.search_exact(index, q_test[:verify_count], k=10)
-    r = recall.batch_recall(
-        I, nn_test[:verify_count], k=10, truth_dist=d_test[:verify_count]
-    )
-    print("exact recall (500q):", r)
-    if not np.isclose(r, 1.0):
-        raise AssertionError(f"Exact search disagrees with stored truth: {r}")
-
-    q = q_test
-    Is, Ds, t_single = indexes.search_exact_single(index, q, k=10, threads=default_threads)
-    batch_runs = [indexes.search_exact(index, q_test, k=10, threads=1) for _ in range(3)]
-    Isb, Dsb, _ = batch_runs[-1]
-    t_batch = float(np.median([run[2] for run in batch_runs]))
-    print(f"single median per-query: {t_single*1000:.3f} ms -> {1/t_single:.1f} QPS")
-    r = recall.batch_recall(Isb, nn_test, k=10, truth_dist=d_test)
-    if not np.isclose(r, 1.0):
-        raise AssertionError(f"Full held-out exact recall is {r}")
-    print(f"batch total: {t_batch*1000:.1f} ms -> {len(q_test)/t_batch:.1f} QPS")
-    print(f"speedup batch/single: {t_single/(t_batch/len(q_test)):.1f}x")
-    size = indexes.index_size(index)
-    for mode, qps, query_count in [
-        ("single", 1 / t_single, len(q)),
-        ("batch", len(q_test) / t_batch, len(q_test)),
-    ]:
-        append_result({
-            "experiment": "part1",
-            "dataset": dataset_name,
-            "index": "exact",
-            "build_params": f"N={len(train)}" if quick else "-",
-            "search_params": f"timing={mode},queries={query_count},threads=1",
-            "recall": round(r, 4),
-            "qps": round(qps, 1),
-            "build_time_s": round(build_time, 2),
-            "index_size_bytes": size,
-            "bytes_per_vector": round(size / len(train), 2),
-        })
-    return index, train, q_test, nn_test, d_test
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--quick", action="store_true")
-    args = parser.parse_args()
-    run("SIFT", "sift-128-euclidean.hdf5", normalize=False, quick=args.quick)
-    run("GloVe-100", "glove-100-angular.hdf5", normalize=True, quick=args.quick)
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--quick',action='store_true');parser.add_argument('--resume',action='store_true');args=parser.parse_args()
+    run('SIFT','sift-128-euclidean.hdf5',False,args.quick,args.resume)
+    run('GloVe-100','glove-100-angular.hdf5',True,args.quick,args.resume)
