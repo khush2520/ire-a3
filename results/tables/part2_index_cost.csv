@@ -1,0 +1,9 @@
+dataset,index,reached_recall_0.95,tuning_target_reached,tune_recall,recall,build_time_s,index_size_bytes,bytes_per_vector,parameters
+SIFT,exact,true,true,1.0000,1.0000,0.58,512000045,512.00,default
+SIFT,HNSW,true,true,0.9620,0.9671,340.00,660518900,660.52,M=16; efC=200; efSearch=64
+SIFT,IVF-Flat,true,true,0.9718,0.9770,89.32,522130059,522.13,nlist=4096; nprobe=64
+SIFT,IVF-PQ,false,false,0.8762,0.8793,48.12,72663732,72.66,nlist=1024; m=64; nprobe=64
+GloVe-100,exact,true,true,1.0000,1.0000,0.18,473405645,400.00,default
+GloVe-100,HNSW,true,true,0.9523,0.9528,448.63,724710708,612.34,M=24; efC=200; efSearch=512
+GloVe-100,IVF-Flat,false,false,0.9065,0.9082,10.16,483291643,408.35,nlist=1024; nprobe=64
+GloVe-100,IVF-PQ,false,false,0.8163,0.8172,51.95,69164184,58.44,nlist=1024; m=50; nprobe=64

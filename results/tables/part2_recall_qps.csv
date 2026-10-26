@@ -1,0 +1,17 @@
+dataset,index,target_recall,reached,tuning_target_reached,tune_recall,measured_recall,qps,parameters
+SIFT,exact,0.90,true,true,1.0000,1.0000,35.7,default
+SIFT,exact,0.95,true,true,1.0000,1.0000,35.7,default
+SIFT,HNSW,0.90,true,true,0.9419,0.9490,4439.6,M=12; efC=200; efSearch=64
+SIFT,HNSW,0.95,true,true,0.9620,0.9671,4390.0,M=16; efC=200; efSearch=64
+SIFT,IVF-Flat,0.90,true,true,0.9263,0.9375,1707.9,nlist=1024; nprobe=16
+SIFT,IVF-Flat,0.95,true,true,0.9718,0.9770,1570.5,nlist=4096; nprobe=64
+SIFT,IVF-PQ,0.90,false,false,,0.8793,,
+SIFT,IVF-PQ,0.95,false,false,,0.8793,,
+GloVe-100,exact,0.90,true,true,1.0000,1.0000,37.9,default
+GloVe-100,exact,0.95,true,true,1.0000,1.0000,37.9,default
+GloVe-100,HNSW,0.90,true,true,0.9167,0.9179,863.4,M=24; efC=200; efSearch=256
+GloVe-100,HNSW,0.95,true,true,0.9523,0.9528,404.6,M=24; efC=200; efSearch=512
+GloVe-100,IVF-Flat,0.90,true,true,0.9065,0.9082,472.6,nlist=1024; nprobe=64
+GloVe-100,IVF-Flat,0.95,false,false,,0.9082,,
+GloVe-100,IVF-PQ,0.90,false,false,,0.8172,,
+GloVe-100,IVF-PQ,0.95,false,false,,0.8172,,
