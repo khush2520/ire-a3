@@ -1,0 +1,5 @@
+experiment,dataset,index,build_params,search_params,recall,qps,build_time_s,index_size_bytes,bytes_per_vector,tune_recall,tune_qps
+part1,SIFT,exact,-,"timing=single,queries=5000,threads=1",1.0,48.1,0.86,512000045,512.0,,
+part1,SIFT,exact,-,"timing=batch,queries=5000,threads=1",1.0,908.2,0.86,512000045,512.0,,
+part1,GloVe-100,exact,-,"timing=single,queries=5000,threads=1",1.0,44.9,0.16,473405645,400.0,,
+part1,GloVe-100,exact,-,"timing=batch,queries=5000,threads=1",1.0,863.6,0.16,473405645,400.0,,

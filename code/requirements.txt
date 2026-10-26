@@ -1,0 +1,5 @@
+# Versions used for the corrected benchmark run.
+numpy==2.5.4
+faiss-cpu==1.15.1
+h5py==3.16.0
+pytest==9.2.0
