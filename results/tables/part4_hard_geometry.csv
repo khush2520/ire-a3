@@ -1,0 +1,21 @@
+dimension,index,recall,qps,parameters
+32,HNSW,0.7648,29986.9,d=32; N=50000; M=16; efSearch=32
+32,HNSW,0.9013,17239.2,d=32; N=50000; M=16; efSearch=64
+32,IVF-Flat,0.6085,34592.1,d=32; N=50000; nlist=256; nprobe=16
+32,IVF-Flat,0.4425,54045.3,d=32; N=50000; nlist=256; nprobe=8
+32,exact,1.0000,3713.7,d=32; N=50000
+64,HNSW,0.4689,14205.3,d=64; N=50000; M=16; efSearch=32
+64,HNSW,0.6469,9242.0,d=64; N=50000; M=16; efSearch=64
+64,IVF-Flat,0.4038,21889.1,d=64; N=50000; nlist=256; nprobe=16
+64,IVF-Flat,0.2692,36457.5,d=64; N=50000; nlist=256; nprobe=8
+64,exact,1.0000,2121.0,d=64; N=50000
+128,HNSW,0.2957,7938.1,d=128; N=50000; M=16; efSearch=32
+128,HNSW,0.4440,4488.0,d=128; N=50000; M=16; efSearch=64
+128,IVF-Flat,0.2792,11976.6,d=128; N=50000; nlist=256; nprobe=16
+128,IVF-Flat,0.1749,20469.4,d=128; N=50000; nlist=256; nprobe=8
+128,exact,1.0000,963.0,d=128; N=50000
+256,HNSW,0.2225,3469.1,d=256; N=50000; M=16; efSearch=32
+256,HNSW,0.3431,1956.7,d=256; N=50000; M=16; efSearch=64
+256,IVF-Flat,0.2189,4780.5,d=256; N=50000; nlist=256; nprobe=16
+256,IVF-Flat,0.1330,8162.1,d=256; N=50000; nlist=256; nprobe=8
+256,exact,1.0000,411.0,d=256; N=50000
